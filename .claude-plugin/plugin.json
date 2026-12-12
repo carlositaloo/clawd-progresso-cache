@@ -1,1 +1,1 @@
-{ "name": "progresso-cache", "version": "1.1.0", "description": "Cartão acima da caixa de mensagem com o progresso das tarefas do Claude, tempo, agentes e cache do prompt, com o Claw'd", "types": "./types/index.d.ts" }
+{ "name": "progresso-cache", "version": "1.2.0", "description": "Cartão acima da caixa de mensagem com o progresso das tarefas do Claude, tempo, agentes e cache do prompt, com o Claw'd", "types": "./types/index.d.ts" }

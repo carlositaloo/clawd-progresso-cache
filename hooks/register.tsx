@@ -354,10 +354,14 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (!e.agentId) {
       const t = await $.clock.now()
-      await update($, turn, tr => (tr ? { ...tr, isRunning: false, endedAt: t } : tr))
-      // The app checks the last step off when the turn ends, with no tool call.
+      const tr = await read($, turn)
+      await update($, turn, x => (x ? { ...x, isRunning: false, endedAt: t } : x))
+      // A list left over from an earlier turn that this one never touched is stale: drop it.
+      // Otherwise the app checks the last step off when the turn ends, with no tool call.
       await update($, plan, list =>
-        list.some(x => x.status === 'pending') ? list : list.map(x => (x.status === 'in_progress' ? { ...x, status: 'completed' as const } : x)),
+        tr && tr.planned !== true
+          ? []
+          : list.some(x => x.status === 'pending') ? list : list.map(x => (x.status === 'in_progress' ? { ...x, status: 'completed' as const } : x)),
       )
       await update($, now, () => t)
     }
@@ -370,6 +374,8 @@ export const register: Register = on => {
     const name = e.tool
     const input = e as unknown as Loose
 
+    const isPlanTool = name.endsWith('update_plan') || name === 'TodoWrite' || name === 'TaskCreate' || name === 'TaskUpdate'
+    if (isPlanTool) await update($, turn, tr => (tr ? { ...tr, planned: true } : tr))
     if (name.endsWith('update_plan')) {
       await update($, plan, list => applyPlan(list, input))
     } else if (name === 'TodoWrite' && Array.isArray(input.todos)) {
@@ -454,6 +460,9 @@ export const register: Register = on => {
     const isRunning = tr?.isRunning === true || isWaiting
     const elapsed = tr ? (isRunning ? t - tr.startedAt : tr.endedAt - tr.startedAt) : 0
     const isFinished = total > 0 && done === total
+    // The turn ended with the list half done: Claude stopped, or was stopped, partway.
+    const isStopped = !isRunning && tr !== null && total > 0 && !isFinished
+    const stopAt = current ?? items.find(x => x.status === 'pending')
 
     let label: string
     let labelColor = CLAY
@@ -462,8 +471,9 @@ export const register: Register = on => {
       label = `Esperando ${pending.length} em 2º plano`
       detail = pending[pending.length - 1]?.label ?? ''
     } else if (total > 0) {
-      label = isFinished ? `✓ Concluído ${done}/${total}` : `Tarefas ${done}/${total}`
+      label = isFinished ? `✓ Concluído ${done}/${total}` : isStopped ? `Parou em ${done}/${total}` : `Tarefas ${done}/${total}`
       if (isFinished) labelColor = DONE
+      if (isStopped) labelColor = 'gray'
       detail = current ? current.text : isFinished ? '' : isRunning ? 'trabalhando…' : 'pausado'
     } else if (isRunning) {
       label = 'Trabalhando'
@@ -487,12 +497,13 @@ export const register: Register = on => {
       const { Svg } = ui
       const W = Math.max(260, Math.min(1600, (width || 100) * 8 - 24))
       const bgWord = pending.length === 1 ? '1 em 2º plano' : `${pending.length} em 2º plano`
-      const color = isWaiting ? CLAY : isFinished || (!isRunning && tr) ? DONE : !tr && total === 0 ? '#A39E94' : CLAY
+      const color = isWaiting ? CLAY : isStopped ? '#A39E94' : isFinished || (!isRunning && tr) ? DONE : !tr && total === 0 ? '#A39E94' : CLAY
       const pill = isWaiting ? bgWord : total > 0 ? `${done}/${total}` : isRunning ? 'trabalhando' : tr ? 'pronto' : 'parado'
       const title = isWaiting
         ? `Esperando: ${pending[pending.length - 1]?.label ?? 'tarefa'}`
+        : isStopped ? `Parou: ${stopAt?.text ?? 'tarefas'}`
         : total > 0 ? (current?.text || (isFinished ? 'Tudo concluído' : 'Tarefas')) : isRunning ? 'Claude trabalhando' : tr ? 'Resposta pronta' : 'Claude'
-      const mood: Mood = isRunning ? 'work' : tr ? 'done' : 'sleep'
+      const mood: Mood = isRunning ? 'work' : isStopped ? 'sleep' : tr ? 'done' : 'sleep'
       const ratio = isWaiting ? null : total > 0 ? done / total : isRunning ? null : tr ? 1 : 0
       const cacheShort = !info ? 'cache frio' : isHot ? `cache ${min} min` : 'cache frio'
       const src = cardSvg({

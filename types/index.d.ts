@@ -7,7 +7,7 @@ export type PlanItem = { id: string; text: string; status: PlanStatus }
 
 export type BgTask = { id: string; label: string; startedAt: number }
 
-export type Turn = { startedAt: number; tools: number; isRunning: boolean; endedAt: number }
+export type Turn = { startedAt: number; tools: number; isRunning: boolean; endedAt: number; planned?: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
