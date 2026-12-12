@@ -23,6 +23,14 @@ Sem lista de tarefas (a barra de pixels fica correndo):
 
 ![Claw'd trabalhando sem lista](docs/sem_lista.svg)
 
+Com 3 agentes trabalhando ao mesmo tempo:
+
+![3 Claw'ds: 3 agentes](docs/agentes_3.svg)
+
+Com 6 agentes (ou mais: o número mostra o total):
+
+![Multidão de 6 Claw'ds: 6 agentes](docs/agentes_6.svg)
+
 Tudo concluído:
 
 ![Claw'd comemorando: tarefas 4/4](docs/concluido.svg)
