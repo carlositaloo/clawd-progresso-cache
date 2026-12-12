@@ -99,6 +99,9 @@ const noise = (x: number, y: number): number => {
 // shade, eye shine, and legs and arms that move with the mood.
 type Mood = 'work' | 'done' | 'sleep'
 const CP1 = 3.1
+// The light over the bar with no plan: a full cycle, and the time it takes to cross.
+const WAVE_MS = 2600
+const WAVE_TRAVEL = 1800
 const OUTLINE = '#1E1A17'
 const clawd = (x: number, mood: Mood, color: string, phase: string, CP = CP1, yTop?: number, outline?: string): string => {
   const r = (k: number, row: number, w: number, h: number, extra = '') =>
@@ -191,7 +194,6 @@ const cardSvg = (c: Card): string => {
   const rows = Math.floor(BAR_H / CELL)
   const dots: string[] = []
   // Animations restart on every redraw: a negative delay from the clock keeps them in phase.
-  const ph = (period: number) => `-${((c.t % period) / 1000).toFixed(2)}s`
 
   let fillW = 0
   if (c.ratio !== null) {
@@ -204,14 +206,19 @@ const cardSvg = (c: Card): string => {
       }
     }
   } else {
-    // No plan: a comet of pixels sweeps the bar.
-    const SW = 90
-    const cols = Math.floor(SW / CELL)
-    for (let k = 0; k < cols; k++) {
-      const density = Math.sin((k / cols) * Math.PI) * 0.9
-      for (let r = 0; r < rows; r++) {
-        if (noise(k + 3, r + 9) < density) dots.push(`<rect class="t${Math.floor(noise(r, k) * 4)}" x="${k * CELL + 1}" y="${r * CELL + 1}" width="2" height="2"/>`)
-      }
+    // No plan: the pixels stay put along the whole bar, dim, and a light
+    // passes over them from start to end, then starts again. Columns go in
+    // bands of 4, each band lit a little after the one before it.
+    const cols = Math.floor(BAR_W / CELL)
+    const BAND = 4
+    for (let start = 0; start < cols; start += BAND) {
+      const x = start * CELL
+      const at = (((c.t - (x / BAR_W) * WAVE_TRAVEL) % WAVE_MS) + WAVE_MS) % WAVE_MS
+      let band = ''
+      for (let k = start; k < Math.min(cols, start + BAND); k++)
+        for (let r = 0; r < rows; r++)
+          if (noise(k + 3, r + 9) < 0.55) band += `<rect x="${k * CELL + 1}" y="${r * CELL + 1}" width="2" height="2"/>`
+      if (band) dots.push(`<g class="wv" style="animation-delay:-${(at / 1000).toFixed(2)}s">${band}</g>`)
     }
   }
   const ticks: string[] = []
@@ -224,7 +231,7 @@ const cardSvg = (c: Card): string => {
   const pillX = c.ratio === null ? 0 : Math.max(0, Math.min(BAR_W - pillW, fillW - pillW))
   const sweep =
     c.ratio === null
-      ? `<g transform="translate(${Math.round(BAR_W * 0.45)},0)"><g class="sweep" style="animation-delay:${ph(2400)}" fill="${c.color}">${dots.join('')}</g></g>`
+      ? `<g fill="${c.color}">${dots.join('')}</g>`
       : `<g fill="${c.color}">${dots.join('')}</g>`
 
   const metaX = BAR_X + BAR_W + 10
@@ -238,8 +245,8 @@ const cardSvg = (c: Card): string => {
 .t0,.t1,.t2,.t3{animation:tw 2.2s ease-in-out infinite}
 .t1{animation-duration:2.8s;animation-delay:-.7s}.t2{animation-duration:1.9s;animation-delay:-1.3s}.t3{animation-duration:3.3s;animation-delay:-.4s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
-.sweep{animation:sw 2.4s ease-in-out infinite}
-@keyframes sw{0%{transform:translateX(-${Math.round(BAR_W * 0.45) + 90}px)}100%{transform:translateX(${Math.round(BAR_W * 0.55)}px)}}
+.wv{opacity:.14;animation:wv ${WAVE_MS / 1000}s linear infinite}
+@keyframes wv{0%{opacity:.14}6%{opacity:1}22%{opacity:.14}100%{opacity:.14}}
 .crab,.arm,.leg{transform-box:fill-box}
 .crab{transform-origin:50% 100%}
 .crab.work{animation:bob .5s ease-in-out infinite}
@@ -260,7 +267,7 @@ const cardSvg = (c: Card): string => {
 @keyframes breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.96)}}
 .z{animation:zz 3s ease-in-out infinite}
 @keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
-@media (prefers-reduced-motion: reduce){.t0,.t1,.t2,.t3,.sweep,.crab,.arm,.leg,.look,.z{animation:none}}
+@media (prefers-reduced-motion: reduce){.t0,.t1,.t2,.t3,.wv,.crab,.arm,.leg,.look,.z{animation:none}}
 </style>
 <defs><clipPath id="c"><rect x="0" y="0" width="${BAR_W}" height="${BAR_H}" rx="${BAR_H / 2}"/></clipPath></defs>
 <circle cx="6" cy="${H / 2}" r="4" fill="${c.color}"/>

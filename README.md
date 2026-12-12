@@ -19,7 +19,7 @@ Com lista de tarefas, enquanto o Claude trabalha:
 
 ![Claw'd trabalhando: tarefas 2/4](docs/trabalhando.svg)
 
-Sem lista de tarefas (a barra de pixels fica correndo):
+Sem lista de tarefas (os cubinhos ficam parados e uma luz passa por cima):
 
 ![Claw'd trabalhando sem lista](docs/sem_lista.svg)
 

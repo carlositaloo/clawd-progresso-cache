@@ -5,8 +5,8 @@
 .t0,.t1,.t2,.t3{animation:tw 2.2s ease-in-out infinite}
 .t1{animation-duration:2.8s;animation-delay:-.7s}.t2{animation-duration:1.9s;animation-delay:-1.3s}.t3{animation-duration:3.3s;animation-delay:-.4s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
-.sweep{animation:sw 2.4s ease-in-out infinite}
-@keyframes sw{0%{transform:translateX(-263px)}100%{transform:translateX(211px)}}
+.wv{opacity:.14;animation:wv 2.6s linear infinite}
+@keyframes wv{0%{opacity:.14}6%{opacity:1}22%{opacity:.14}100%{opacity:.14}}
 .crab,.arm,.leg{transform-box:fill-box}
 .crab{transform-origin:50% 100%}
 .crab.work{animation:bob .5s ease-in-out infinite}
@@ -27,7 +27,7 @@
 @keyframes breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.96)}}
 .z{animation:zz 3s ease-in-out infinite}
 @keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(3px,-3px)}}
-@media (prefers-reduced-motion: reduce){.t0,.t1,.t2,.t3,.sweep,.crab,.arm,.leg,.look,.z{animation:none}}
+@media (prefers-reduced-motion: reduce){.t0,.t1,.t2,.t3,.wv,.crab,.arm,.leg,.look,.z{animation:none}}
 </style>
 <defs><clipPath id="c"><rect x="0" y="0" width="383.8" height="16" rx="8"/></clipPath></defs>
 <circle cx="6" cy="15" r="4" fill="#5FA86A"/>
