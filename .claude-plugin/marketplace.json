@@ -1,0 +1,5 @@
+{
+  "name": "clawd-progresso-cache",
+  "owner": { "name": "carlositaloo" },
+  "plugins": [{ "name": "progresso-cache", "source": "./" }]
+}
